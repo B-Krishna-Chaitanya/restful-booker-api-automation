@@ -1,4 +1,4 @@
-name: API Smoke Tests
+name: API Regression Tests
 on:
   push:
     branches: [main, master]
@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run Playwright tests
-        run: npm run test:smoke
+        run: npm run test:regression
       - uses: actions/upload-artifact@v4
         if: always()
         with:
