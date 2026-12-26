@@ -24,3 +24,43 @@ jobs:
           name: allure-results
           path: allure-results/
           retention-days: 7
+
+      # Display test results and failure descriptions in GitHub Actions
+      - name: Publish test summary
+        if: always()
+        run: |
+          echo "# API Smoke Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Read Playwright JSON report
+          node --input-type=module <<'EOF' >> $GITHUB_STEP_SUMMARY
+          import fs from 'node:fs';
+
+          const r = JSON.parse(fs.readFileSync('results.json', 'utf8'));
+          const s = r.stats;
+
+          const total = s.expected + s.unexpected + s.skipped + s.flaky;
+
+          console.log('| Total | Passed | Failed | Skipped |');
+          console.log('|---|---|---|---|');
+          console.log(`| ${total} | ${s.expected} | ${s.unexpected} | ${s.skipped} |`);
+
+
+          // Display failed test names and error messages
+          console.log('\n## Failed Test Details\n');
+
+          function showFailures(suite) {
+            for (const spec of suite.specs || []) {
+              for (const test of spec.tests || []) {
+                if (test.status === 'unexpected') {
+                  console.log(`### ❌ ${spec.title} - ${test.title}`);
+                  console.log(test.results?.[0]?.error?.message || 'No error details');
+                  console.log('');
+                }
+              }
+            }
+
+            suite.suites?.forEach(showFailures);
+          }
+
+          r.suites.forEach(showFailures);
